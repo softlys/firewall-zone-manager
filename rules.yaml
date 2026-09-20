@@ -1,0 +1,41 @@
+# Конфигурация зон и правил Firewall Zone Manager
+#
+# Философия: default_action = DROP (всё, что явно не разрешено, — запрещено).
+# Ниже описан только whitelist того, что реально нужно.
+
+default_action: DROP
+
+zones:
+  - name: external
+    networks:
+      - "0.0.0.0/0"        # любой внешний адрес (в реальном проекте сузьте под свои нужды)
+
+  - name: internal
+    networks:
+      - "10.0.0.0/24"      # внутренняя сеть / VPN админов
+
+rules:
+  # Веб-сервис доступен снаружи только по HTTP/HTTPS
+  - name: allow-external-https
+    src_zone: external
+    dst_zone: internal
+    port: 443
+    protocol: tcp
+    action: ACCEPT
+
+  - name: allow-external-http
+    src_zone: external
+    dst_zone: internal
+    port: 80
+    protocol: tcp
+    action: ACCEPT
+
+  # SSH-доступ разрешён только из внутренней (доверенной) сети
+  - name: allow-internal-ssh
+    src_zone: internal
+    dst_zone: internal
+    port: 22
+    protocol: tcp
+    action: ACCEPT
+
+  # Всё остальное (включая SSH и MySQL снаружи) попадёт под default_action: DROP
